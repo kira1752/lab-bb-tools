@@ -91,7 +91,7 @@ if pgrep -f 'burpsuite_community' >/dev/null 2>&1; then
 else
   # stdin diberi "y" permanen: menjawab prompt lisensi jalan-pertama di konsol;
   # sesudah lisensi diterima Burp, prompt tidak muncul lagi dan "y" ini tidak berpengaruh.
-  nohup java -jar "$BURPDIR/burpsuite_community.jar" --config-file="$BURPDIR/burp-user-config.json" >"$LOG" 2>&1 <<< $'y\n' &
+  nohup java -jar "$BURPDIR/burpsuite_community.jar" --user-config-file="$BURPDIR/burp-user-config.json" >"$LOG" 2>&1 <<< $'y\n' &
   echo "burp diluncurkan, log: $LOG"
 fi
 TOK=""
