@@ -61,13 +61,22 @@ EXTJAR="$SRC/build/libs/burp-mcp-full.jar"
 say "ekstensi terbangun: $EXTJAR"
 say "sha256 ekstensi: $(sha256sum "$EXTJAR" | cut -d' ' -f1)"
 
-# 5. Burp Suite Community (jar resmi PortSwigger; hash dicatat, bukan dipin, karena rilis mengalir)
+# 5. Burp Suite Community lewat pemasang Linux resmi (membawa JRE bawaan PortSwigger).
+# Jar mandiri + JRE sistem Ubuntu terbukti gagal di Colab: log Burp sendiri memperingatkan
+# "Your JRE appears to be version 21.0.12.1 from Ubuntu. Burp has not been fully tested on
+# this platform", lalu UI mati di initialiseToolsUi sebelum config pengguna sempat ditulis.
 mkdir -p "$BURPDIR"
-if [ ! -f "$BURPDIR/burpsuite_community.jar" ]; then
-  say "mengunduh Burp Suite Community"
-  curl -sL -o "$BURPDIR/burpsuite_community.jar" "https://portswigger.net/burp/releases/download?product=community&type=Jar"
+if [ ! -x "$BURPDIR/app/BurpSuiteCommunity" ]; then
+  if [ ! -f "$BURPDIR/burpsuite_community_linux.sh" ]; then
+    say "mengunduh pemasang Burp Suite Community (Linux)"
+    curl -sL -o "$BURPDIR/burpsuite_community_linux.sh" "https://portswigger.net/burp/releases/download?product=community&type=Linux"
+  fi
+  chmod +x "$BURPDIR/burpsuite_community_linux.sh"
+  say "memasang Burp (mode senyap install4j)"
+  "$BURPDIR/burpsuite_community_linux.sh" -q -dir "$BURPDIR/app" || { say "pemasang Burp GAGAL"; exit 1; }
 fi
-say "sha256 burp: $(sha256sum "$BURPDIR/burpsuite_community.jar" | cut -d' ' -f1)"
+say "sha256 pemasang burp: $(sha256sum "$BURPDIR/burpsuite_community_linux.sh" | cut -d' ' -f1)"
+ls "$BURPDIR/app" | head -5
 
 # 6. konfigurasi pemuat ekstensi + peluncur
 cat > "$BURPDIR/burp-user-config.json" <<JSON
@@ -86,12 +95,13 @@ if ! pgrep -f 'Xvfb :99' >/dev/null 2>&1; then
 fi
 export DISPLAY=:99
 pgrep -f 'openbox' >/dev/null 2>&1 || { openbox >/dev/null 2>&1 & sleep 1; }
-if pgrep -f 'burpsuite_community' >/dev/null 2>&1; then
+if pgrep -f 'tools/burp/app' >/dev/null 2>&1; then
   echo "burp sudah berjalan"
 else
   # stdin diberi "y" permanen: menjawab prompt lisensi jalan-pertama di konsol;
   # sesudah lisensi diterima Burp, prompt tidak muncul lagi dan "y" ini tidak berpengaruh.
-  nohup java -jar "$BURPDIR/burpsuite_community.jar" --user-config-file="$BURPDIR/burp-user-config.json" >"$LOG" 2>&1 <<< $'y\n' &
+  # Biner pemasang resmi dipakai karena membawa JRE bawaan PortSwigger yang teruji.
+  nohup "$BURPDIR/app/BurpSuiteCommunity" --user-config-file="$BURPDIR/burp-user-config.json" >"$LOG" 2>&1 <<< $'y\n' &
   echo "burp diluncurkan, log: $LOG"
 fi
 TOK=""
@@ -117,7 +127,7 @@ chmod +x "$TOOLS/bin/burp-mcp-start"
   echo "STATUS-BURP $(date -Is)"
   echo "verifikasi_berkas: BERKAS-SHA256.txt COCOK ($(wc -l < "$SRC/BERKAS-SHA256.txt") berkas)"
   echo "ekstensi_jar_sha256: $(sha256sum "$EXTJAR" | cut -d' ' -f1)"
-  echo "burp_jar_sha256: $(sha256sum "$BURPDIR/burpsuite_community.jar" | cut -d' ' -f1)"
+  echo "pemasang_burp_sha256: $(sha256sum "$BURPDIR/burpsuite_community_linux.sh" | cut -d' ' -f1)"
   echo "peluncur: $TOOLS/bin/burp-mcp-start"
 } > "$TOOLS/STATUS-BURP.txt"
 cat "$TOOLS/STATUS-BURP.txt"
