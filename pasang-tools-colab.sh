@@ -54,7 +54,29 @@ dl_gh projectdiscovery/interactsh "linux_amd64.zip" interactsh-client
 dl_gh ffuf/ffuf "linux_amd64.tar.gz" ffuf
 dl_gh lc/gau "linux_amd64.tar.gz" gau
 dl_gh gitleaks/gitleaks "linux_x64.tar.gz" gitleaks
-dl_gh hahwul/dalfox "linux_x86_64.tar.gz" dalfox
+# dalfox: daftar aset rilisnya besar dan jawaban API rawan terpotong di tengah,
+# jadi URL unduhan dibangun langsung dari tag rilis terakhir (redirect ramping).
+if [ -x "$BIN/dalfox" ]; then
+  say "dalfox sudah ada"
+else
+  dtag=$(curl -sI "https://github.com/hahwul/dalfox/releases/latest" | tr -d '\r' | grep -i '^location:' | sed 's/.*\///')
+  durl="https://github.com/hahwul/dalfox/releases/download/$dtag/dalfox-$dtag-linux-x86_64.tar.gz"
+  dtmp=$(mktemp -d)
+  if [ -n "$dtag" ] && curl -sL "$durl" -o "$dtmp/pkg"; then
+    mkdir -p "$dtmp/x"
+    tar -xzf "$dtmp/pkg" -C "$dtmp/x"
+    df=$(find "$dtmp/x" -type f -name dalfox | head -1)
+    if [ -n "$df" ]; then
+      install -m755 "$df" "$BIN/dalfox"
+      say "dalfox terpasang $dtag"
+    else
+      say "GAGAL ekstrak dalfox"
+    fi
+  else
+    say "GAGAL url dalfox"
+  fi
+  rm -rf "$dtmp"
+fi
 dl_gh owasp-amass/amass "linux_amd64.tar.gz" amass
 
 say "sqlmap dari git"
