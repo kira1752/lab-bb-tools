@@ -26,7 +26,7 @@ dl_gh() {
   local repo="$1" pat="$2" name="$3"
   if [ -x "$BIN/$name" ]; then say "$name sudah ada"; return 0; fi
   local url
-  url=$(curl -s "https://api.github.com/repos/$repo/releases/latest" | grep -o '"browser_download_url": *"[^"]*"' | grep -i "$pat" | head -1 | cut -d'"' -f4)
+  url=$(curl -s "https://api.github.com/repos/$repo/releases/latest" | grep -o '"browser_download_url": *"[^"]*"' | grep -iv 'sha256\|checksum' | grep -i "$pat" | head -1 | cut -d'"' -f4)
   if [ -z "$url" ]; then say "GAGAL url $name"; return 1; fi
   local tmp
   tmp=$(mktemp -d)
@@ -54,8 +54,8 @@ dl_gh projectdiscovery/interactsh "linux_amd64.zip" interactsh-client
 dl_gh ffuf/ffuf "linux_amd64.tar.gz" ffuf
 dl_gh lc/gau "linux_amd64.tar.gz" gau
 dl_gh gitleaks/gitleaks "linux_x64.tar.gz" gitleaks
-dl_gh hahwul/dalfox "linux_amd64.tar.gz" dalfox
-dl_gh owasp-amass/amass "linux_amd64.zip" amass
+dl_gh hahwul/dalfox "linux_x86_64.tar.gz" dalfox
+dl_gh owasp-amass/amass "linux_amd64.tar.gz" amass
 
 say "sqlmap dari git"
 if [ ! -d "$TOOLS/src/sqlmap" ]; then

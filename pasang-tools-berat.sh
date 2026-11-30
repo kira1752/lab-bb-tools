@@ -56,7 +56,9 @@ fi
 
 # === Keluarga Active Directory (pasangan skill active-directory-attack) ===
 say "impacket, NetExec, BloodHound collector (pip)"
-pip install -q impacket netexec bloodhound >>"$LOG" 2>&1 || say "sebagian paket AD gagal, cek log"
+pip install -q impacket >>"$LOG" 2>&1 || say "impacket gagal, cek log"
+pip install -q bloodhound >>"$LOG" 2>&1 || say "bloodhound gagal, cek log"
+pip install -q git+https://github.com/Pennyw0rth/NetExec.git >>"$LOG" 2>&1 || say "netexec gagal, cek log"
 
 # === Keluarga cloud (pasangan skill cloud-attack-methods) ===
 say "Pacu (AWS) dan Prowler"
