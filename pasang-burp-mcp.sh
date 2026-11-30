@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# pasang-burp-mcp.sh — pasang Burp Suite Community + ekstensi MCP burp-mcp-full di Colab
+#
+# Ekstensi dibangun dari salinan sumber TERAUDIT (folder burp-mcp-full/ di repo ini).
+# Vonis keamanan: LOLOS BERSYARAT, 2026-12-01 (audit sumber independen + vonis Manager).
+# Syarat yang ditegakkan skrip ini:
+#   1. Hash pohon sumber diverifikasi lawan SUMBER-TERAUDIT.txt sebelum membangun.
+#   2. Tiga jar Maven dipin sha256; unduhan yang hash-nya tidak cocok menghentikan skrip.
+#      (lib/ diisi lebih dulu supaya build.sh bawaan tidak mengunduh apa pun sendiri.)
+#   3. Server MCP hanya mengikat 127.0.0.1 dengan token Bearer acak per sesi
+#      (berkas ~/.burp-mcp-token, izin 0600, dibuat ekstensi sendiri; tidak pernah dicetak).
+# Jalankan sesudah pasang-tools-berat.sh (butuh JDK 21; skrip memasangnya bila belum ada).
+set -u
+TOOLS=/content/tools
+BURPDIR="$TOOLS/burp"
+SRC="$(cd "$(dirname "$0")" && pwd)/burp-mcp-full"
+say(){ echo "[burp-mcp] $*"; }
+
+# 1. perkakas sistem: JDK 21 + layar virtual untuk Burp
+if ! command -v javac >/dev/null 2>&1; then
+  say "memasang openjdk-21-jdk-headless"
+  apt-get update -qq && apt-get install -y -qq openjdk-21-jdk-headless >/dev/null 2>&1
+fi
+command -v Xvfb >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq xvfb xdotool imagemagick >/dev/null 2>&1; }
+say "java: $(java -version 2>&1 | head -1)"
+
+# 2. verifikasi pohon sumber teraudit
+WANT=$(grep '^POHON_SHA256=' "$SRC/SUMBER-TERAUDIT.txt" | cut -d= -f2)
+GOT=$(cd "$SRC" && find . -type f ! -name 'SUMBER-TERAUDIT.txt' ! -path './lib/*' ! -path './build/*' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+if [ "$WANT" = "$GOT" ]; then
+  say "pohon sumber COCOK dengan salinan teraudit"
+else
+  say "BAHAYA: pohon sumber TIDAK cocok ($GOT), berhenti"
+  exit 1
+fi
+
+# 3. jar Maven terpin (diunduh dari repo1.maven.org, diverifikasi sha256)
+mkdir -p "$SRC/lib"
+pin(){
+  if [ -f "$SRC/lib/$1" ] && echo "$3  $SRC/lib/$1" | sha256sum -c - >/dev/null 2>&1; then
+    say "$1 sudah ada, hash cocok"
+    return 0
+  fi
+  curl -sL -o "$SRC/lib/$1" "$2"
+  if echo "$3  $SRC/lib/$1" | sha256sum -c - >/dev/null 2>&1; then
+    say "$1 terunduh, hash cocok"
+  else
+    say "BAHAYA: hash $1 tidak cocok, berhenti"
+    exit 1
+  fi
+}
+pin montoya-api.jar https://repo1.maven.org/maven2/net/portswigger/burp/extensions/montoya-api/2025.5/montoya-api-2025.5.jar 72189ffd322763dcf182accb5e742948d6bc203f22e4dce934fb70f9290de57c
+pin gson.jar https://repo1.maven.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar 57928d6e5a6edeb2abd3770a8f95ba44dce45f3b23b7a9dc2b309c581552a78b
+pin nanohttpd.jar https://repo1.maven.org/maven2/org/nanohttpd/nanohttpd/2.3.1/nanohttpd-2.3.1.jar de864c47818157141a24c9acb36df0c47d7bf15b7ff48c90610f3eb4e5df0e58
+
+# 4. bangun ekstensi (build.sh melewati unduhan karena lib/ sudah terisi dan terverifikasi)
+(cd "$SRC" && bash build.sh) || { say "bangun ekstensi GAGAL"; exit 1; }
+EXTJAR="$SRC/build/libs/burp-mcp-full.jar"
+[ -f "$EXTJAR" ] || { say "jar ekstensi tidak terbentuk"; exit 1; }
+say "ekstensi terbangun: $EXTJAR"
+say "sha256 ekstensi: $(sha256sum "$EXTJAR" | cut -d' ' -f1)"
+
+# 5. Burp Suite Community (jar resmi PortSwigger; hash dicatat, bukan dipin, karena rilis mengalir)
+mkdir -p "$BURPDIR"
+if [ ! -f "$BURPDIR/burpsuite_community.jar" ]; then
+  say "mengunduh Burp Suite Community"
+  curl -sL -o "$BURPDIR/burpsuite_community.jar" "https://portswigger.net/burp/releases/download?product=community&type=Jar"
+fi
+say "sha256 burp: $(sha256sum "$BURPDIR/burpsuite_community.jar" | cut -d' ' -f1)"
+
+# 6. konfigurasi pemuat ekstensi + peluncur
+cat > "$BURPDIR/burp-user-config.json" <<JSON
+{ "user_options": { "extensibility": { "extensions": [ { "extension_file": "$EXTJAR", "extension_type": "java", "loaded": true } ] } } }
+JSON
+mkdir -p "$TOOLS/bin"
+cat > "$TOOLS/bin/burp-mcp-start" <<'EOS'
+#!/usr/bin/env bash
+# burp-mcp-start — nyalakan Xvfb + Burp dengan ekstensi MCP, tunggu endpoint kesehatan
+TOOLS=/content/tools
+BURPDIR="$TOOLS/burp"
+LOG="$BURPDIR/burp.log"
+if ! pgrep -f 'Xvfb :99' >/dev/null 2>&1; then
+  Xvfb :99 -screen 0 1280x900x24 >/dev/null 2>&1 &
+  sleep 2
+fi
+export DISPLAY=:99
+if pgrep -f 'burpsuite_community' >/dev/null 2>&1; then
+  echo "burp sudah berjalan"
+else
+  nohup java -jar "$BURPDIR/burpsuite_community.jar" --config-file="$BURPDIR/burp-user-config.json" >"$LOG" 2>&1 &
+  echo "burp diluncurkan, log: $LOG"
+fi
+TOK=""
+for i in $(seq 1 30); do
+  if [ -f ~/.burp-mcp-token ]; then
+    TOK=$(cat ~/.burp-mcp-token)
+    break
+  fi
+  sleep 2
+done
+if [ -n "$TOK" ]; then
+  echo "token MCP ditemukan di ~/.burp-mcp-token"
+  curl -s -H "Authorization: Bearer $TOK" http://127.0.0.1:9876/health
+  echo
+else
+  echo "token MCP belum muncul dalam 60 detik; periksa $LOG dan layar :99"
+fi
+EOS
+chmod +x "$TOOLS/bin/burp-mcp-start"
+
+# 7. ringkasan status
+{
+  echo "STATUS-BURP $(date -Is)"
+  echo "pohon_sumber_sha256: $GOT"
+  echo "ekstensi_jar_sha256: $(sha256sum "$EXTJAR" | cut -d' ' -f1)"
+  echo "burp_jar_sha256: $(sha256sum "$BURPDIR/burpsuite_community.jar" | cut -d' ' -f1)"
+  echo "peluncur: $TOOLS/bin/burp-mcp-start"
+} > "$TOOLS/STATUS-BURP.txt"
+cat "$TOOLS/STATUS-BURP.txt"
+say "selesai. Nyalakan dengan: $TOOLS/bin/burp-mcp-start"
