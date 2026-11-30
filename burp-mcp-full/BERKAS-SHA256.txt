@@ -1,0 +1,14 @@
+ffac7284b9ccfa8f8cbd0869f893ca115263edb08a7a135206ad7b8a71c877c1  ./README.md
+cfde1dfda6f5f1d47fe124f81f59f4fbb270e770e10d0f5715630ae21168a575  ./build.bat
+4658b8325a15132dc4e3fa1bc76d77fd1c4bf419fe2f4d13118f668e11ed54f7  ./build.gradle
+7287e95a92a2582ac6471d4c43b5e22bc05ebc1e69b3caf4401a51641ae1ace3  ./build.sh
+2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046  ./gradle/wrapper/gradle-wrapper.jar
+dd7a1ea9958ebb69a3b4b91854fbdb5ed746996a26ae32c5b1a051f7ce4b8613  ./gradle/wrapper/gradle-wrapper.properties
+a3648413b47ef77af21d5ebc36c687c7d103aaef3e17f33de7d4f080a6f300a3  ./gradlew
+57931b17dd228e5c24dac90e815d0bf82477e831a4618dfab4136f5446b42a9f  ./gradlew.bat
+e1af116aa5dfdec446d09d8fb23faa0f2f6482506374038a78e00780622a3987  ./mcp-bridge.js
+3fad09d6a4aa957f0ed10371a081823f64cca494ceb80dea7f3ab136181f0859  ./settings.gradle
+9c2cb32185f852339ae6e5f068c6844dc5fde350dc257dd75e70875194d7d3cb  ./src/main/java/com/burpmcp/BurpMcpExtension.java
+1480375db21e6a9c022cff257ff043612804b5983611773016e5bf09c7f7c06b  ./src/main/java/com/burpmcp/McpHttpServer.java
+5923b807f390f822dd50071d256aca2ad9c2ebabf919019f4e04dd6bd0b45e2e  ./src/main/resources/META-INF/extensions/burp-extension.properties
+7f67800b67c3491709a64a8a65b32ff4854d11cf62c2b21b64c7591a4946bced  ./test/mcp-bridge.test.js

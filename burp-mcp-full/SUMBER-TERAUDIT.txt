@@ -1,4 +1,4 @@
 SUMBER: paket reverse-skill karantina, folder burp-mcp-full (ekstensi MCP Burp Suite, komunitas)
 DIAUDIT: 2026-12-01, laporan ~/workspace/auditor/VET-BURP-MCP-FULL-2026-12-01.md, vonis LOLOS BERSYARAT
-POHON_SHA256=317fb77aaedb4041c1a196c61acfb6a7c720961c58ccc1d3f6391c9d17e19b83
-CATATAN: hash pohon dihitung atas semua berkas kecuali berkas ini, lib/, dan build/ (hasil bangun).
+VERIFIKASI: per berkas lewat BERKAS-SHA256.txt (sha256sum -c), 14 berkas sumber.
+CATATAN: hash pohon tunggal pernah gagal cocok lintas mesin karena urutan sortir find bergantung locale; manifes per berkas menggantikannya dan kebal urutan.

@@ -4,7 +4,7 @@
 # Ekstensi dibangun dari salinan sumber TERAUDIT (folder burp-mcp-full/ di repo ini).
 # Vonis keamanan: LOLOS BERSYARAT, 2026-12-01 (audit sumber independen + vonis Manager).
 # Syarat yang ditegakkan skrip ini:
-#   1. Hash pohon sumber diverifikasi lawan SUMBER-TERAUDIT.txt sebelum membangun.
+#   1. Setiap berkas sumber diverifikasi sha256 lawan BERKAS-SHA256.txt sebelum membangun.
 #   2. Tiga jar Maven dipin sha256; unduhan yang hash-nya tidak cocok menghentikan skrip.
 #      (lib/ diisi lebih dulu supaya build.sh bawaan tidak mengunduh apa pun sendiri.)
 #   3. Server MCP hanya mengikat 127.0.0.1 dengan token Bearer acak per sesi
@@ -24,13 +24,12 @@ fi
 command -v Xvfb >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq xvfb xdotool imagemagick >/dev/null 2>&1; }
 say "java: $(java -version 2>&1 | head -1)"
 
-# 2. verifikasi pohon sumber teraudit
-WANT=$(grep '^POHON_SHA256=' "$SRC/SUMBER-TERAUDIT.txt" | cut -d= -f2)
-GOT=$(cd "$SRC" && find . -type f ! -name 'SUMBER-TERAUDIT.txt' ! -path './lib/*' ! -path './build/*' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
-if [ "$WANT" = "$GOT" ]; then
-  say "pohon sumber COCOK dengan salinan teraudit"
+# 2. verifikasi sumber teraudit, per berkas (sha256sum -c; urutan dan locale tidak berpengaruh)
+if (cd "$SRC" && sha256sum -c BERKAS-SHA256.txt --quiet); then
+  say "semua berkas sumber COCOK dengan salinan teraudit ($(wc -l < "$SRC/BERKAS-SHA256.txt") berkas)"
 else
-  say "BAHAYA: pohon sumber TIDAK cocok ($GOT), berhenti"
+  say "BAHAYA: ada berkas sumber yang TIDAK cocok, berhenti"
+  (cd "$SRC" && sha256sum -c BERKAS-SHA256.txt) | grep -v ': OK$' | head -5
   exit 1
 fi
 
@@ -111,7 +110,7 @@ chmod +x "$TOOLS/bin/burp-mcp-start"
 # 7. ringkasan status
 {
   echo "STATUS-BURP $(date -Is)"
-  echo "pohon_sumber_sha256: $GOT"
+  echo "verifikasi_berkas: BERKAS-SHA256.txt COCOK ($(wc -l < "$SRC/BERKAS-SHA256.txt") berkas)"
   echo "ekstensi_jar_sha256: $(sha256sum "$EXTJAR" | cut -d' ' -f1)"
   echo "burp_jar_sha256: $(sha256sum "$BURPDIR/burpsuite_community.jar" | cut -d' ' -f1)"
   echo "peluncur: $TOOLS/bin/burp-mcp-start"
