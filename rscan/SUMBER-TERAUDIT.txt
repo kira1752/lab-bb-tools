@@ -1,0 +1,24 @@
+SUMBER TERAUDIT: rscan (scanner XSS, mode probe bawaan)
+Repo asal : https://github.com/r1s1226/rscan
+Commit pin: 2e73cf0eb18d72acc817aeae9b535ac120aaa725
+Lisensi   : AGPL-3.0
+Adopsi    : perintah pemilik 2026-12-01 05:08-05:09 WITA
+            ("Tinggal adopsi" + "Jalankan di collab, ini perkakas red team")
+Eksekusi  : HANYA di Google Colab (aturan red team pemilik 2026-11-30).
+
+Skim sumber oleh Manager, 2026-12-01 (bukan audit baris penuh):
+- 354 berkas Go, 85.431 baris. Dependensi: chromedp, cobra,
+  golang.org/x/net, x/sys, x/time. Tanpa pustaka telemetri/analitik.
+- os/exec hanya di cmd/rscan/serve.go untuk membuka UI lokal di
+  browser bawaan OS (rundll32/open/xdg-open pada alamat 127.0.0.1).
+- Egress non-target hanya sumber pasif yang terdokumentasi di README:
+  crt.sh, api.certspotter.com, api.hackertarget.com,
+  web.archive.org, index/data.commoncrawl.org, otx.alienvault.com,
+  urlscan.io. Tidak ada jalur unggah hasil atau POST ke pihak ketiga.
+- Satu-satunya hit grep "telemetry/sentry" adalah false positive:
+  nama struct Windows "ProcessEntry32" di internal/verify.
+- Integritas salinan ini: BERKAS-SHA256.txt (383 berkas), diverifikasi
+  pasang-rscan.sh sebelum membangun.
+- Toolchain: Go 1.26.11 linux-amd64, sha256
+  9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec
+  (dari go.dev, diambil 2026-12-01).
