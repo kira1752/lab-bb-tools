@@ -21,7 +21,9 @@ if ! command -v javac >/dev/null 2>&1; then
   say "memasang openjdk-21-jdk-headless"
   apt-get update -qq && apt-get install -y -qq openjdk-21-jdk-headless >/dev/null 2>&1
 fi
-command -v Xvfb >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq xvfb xdotool imagemagick >/dev/null 2>&1; }
+if ! command -v Xvfb >/dev/null 2>&1 || ! command -v openbox >/dev/null 2>&1 || ! command -v fc-list >/dev/null 2>&1; then
+  apt-get update -qq && apt-get install -y -qq xvfb xdotool imagemagick openbox fontconfig fonts-dejavu-core >/dev/null 2>&1
+fi
 say "java: $(java -version 2>&1 | head -1)"
 
 # 2. verifikasi sumber teraudit, per berkas (sha256sum -c; urutan dan locale tidak berpengaruh)
@@ -83,14 +85,17 @@ if ! pgrep -f 'Xvfb :99' >/dev/null 2>&1; then
   sleep 2
 fi
 export DISPLAY=:99
+pgrep -f 'openbox' >/dev/null 2>&1 || { openbox >/dev/null 2>&1 & sleep 1; }
 if pgrep -f 'burpsuite_community' >/dev/null 2>&1; then
   echo "burp sudah berjalan"
 else
-  nohup java -jar "$BURPDIR/burpsuite_community.jar" --config-file="$BURPDIR/burp-user-config.json" >"$LOG" 2>&1 &
+  # stdin diberi "y" permanen: menjawab prompt lisensi jalan-pertama di konsol;
+  # sesudah lisensi diterima Burp, prompt tidak muncul lagi dan "y" ini tidak berpengaruh.
+  nohup java -jar "$BURPDIR/burpsuite_community.jar" --config-file="$BURPDIR/burp-user-config.json" >"$LOG" 2>&1 <<< $'y\n' &
   echo "burp diluncurkan, log: $LOG"
 fi
 TOK=""
-for i in $(seq 1 30); do
+for i in $(seq 1 45); do
   if [ -f ~/.burp-mcp-token ]; then
     TOK=$(cat ~/.burp-mcp-token)
     break
